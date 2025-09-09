@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudioGear - Учет съемочной техники</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #2d3748;
+            --accent-color: #4a6cf7;
+            --accent-dark: #1a365d;
+            --accent-light: #e0e7ff;
+            --in-studio: #10b981;
+            --on-departure: #f59e0b;
+            --card-bg: #ffffff;
+            --inactive: #a0aec0;
+            --border-color: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding-bottom: 70px;
+            line-height: 1.6;
+        }
+
+        .screen {
+            display: none;
+            padding: 16px;
+            max-width: 100%;
+            overflow-x: hidden;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            margin-bottom: 10px;
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-color);
+            z-index: 100;
+        }
+
+        .logo {
+            font-weight: bold;
+            font-size: 1.5rem;
+            color: var(--accent-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo i {
+            color: var(--accent-color);
+        }
+
+        .profile-icon {
+            font-size: 1.5rem;
+            color: var(--accent-dark);
+            background: var(--accent-light);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.07);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+        }
+
+        .btn-error {
+            background-color: var(--error);
+        }
+
+        .categories {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .category-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .category-card:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .category-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            color: var(--accent-color);
+            background: var(--accent-light);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .category-name {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .equipment-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .equipment-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .equipment-card:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .equipment-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .equipment-info {
+            padding: 16px;
+        }
+
+        .equipment-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .equipment-description {
+            color: #718096;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+        }
+
+        .availability {
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .in-studio {
+            background-color: var(--in-studio);
+        }
+
+        .on-departure {
+            background-color: var(--on-departure);
+        }
+
+        .equipment-gallery {
+            position: relative;
+            height: 300px;
+            margin: -16px -16px 20px -16px;
+            border-radius: 0 0 16px 16px;
+            overflow: hidden;
+        }
+
+        .gallery-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .gallery-dots {
+            position: absolute;
+            bottom: 16px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .dot.active {
+            background-color: white;
+        }
+
+        .equipment-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .availability-large {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .status-dot-large {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--accent-dark);
+        }
+
+        .equipment-details {
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #4a5568;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-around;
+            background-color: white;
+            padding: 12px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: var(--inactive);
+            font-size: 0.8rem;
+            padding: 0 10px;
+        }
+
+        .nav-item.active {
+            color: var(--accent-color);
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--accent-dark);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--accent-dark);
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--accent-dark);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background-color: var(--accent-color);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .notification.success {
+            background-color: var(--success);
+        }
+
+        .notification.warning {
+            background-color: var(--warning);
+        }
+
+        .notification.error {
+            background-color: var(--error);
+        }
+
+        .search-bar {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 16px 16px 48px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            background: white;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--inactive);
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--inactive);
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .take-btn {
+            background-color: var(--on-departure);
+        }
+
+        .return-btn {
+            background-color: var(--in-studio);
+        }
+
+        .form-container {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            margin-top: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--accent-dark);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.1);
+        }
+
+        .form-footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--inactive);
+        }
+
+        .form-link {
+            color: var(--accent-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--accent-color);
+        }
+
+        .profile-info h2 {
+            margin-bottom: 4px;
+        }
+
+        .profile-info p {
+            color: var(--inactive);
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .rental-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .rental-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+        }
+
+        .rental-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .rental-info {
+            flex: 1;
+        }
+
+        .rental-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .rental-date {
+            font-size: 0.9rem;
+            color: var(--inactive);
+            margin-bottom: 8px;
+        }
+
+        .rental-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: var(--accent-light);
+            color: var(--accent-color);
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: var(--success);
+        }
+
+        .admin-only {
+            display: none;
+        }
+
+        .admin-visible .admin-only {
+            display: block;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .user-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .user-card {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--accent-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--accent-color);
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .user-role {
+            font-size: 0.9rem;
+            color: var(--inactive);
+        }
+
+        .admin-badge {
+            background: var(--accent-color);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .add-equipment-form {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Главный экран -->
+    <div class="screen active" id="home-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-video"></i>
+                <span>StudioGear</span>
+            </div>
+            <div class="profile-icon" onclick="showScreen('profile-screen')">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" placeholder="Поиск оборудования..." id="search-input">
+        </div>
+
+        <h1>Учет съемочной техники</h1>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-value" id="total-equipment">0</div>
+                <div class="stat-label">Всего единиц</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="in-studio-count">0</div>
+                <div class="stat-label">В студии</div>
+            </div>
+        </div>
+
+        <h2>Категории</h2>
+        <div class="categories">
+            <div class="category-card" onclick="showCategory('cameras')">
+                <div class="category-icon">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <div class="category-name">Камеры</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('sound')">
+                <div class="category-icon">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <div class="category-name">Звук</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('commutation')">
+                <div class="category-icon">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div class="category-name">Коммутация</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('light')">
+                <div class="category-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="category-name">Свет</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('accessories')">
+                <div class="category-icon">
+                    <i class="fas fa-headphones"></i>
+                </div>
+                <div class="category-name">Аксессуары</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('other')">
+                <div class="category-icon">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div class="category-name">Другое</div>
+            </div>
+        </div>
+
+        <div class="admin-only mt-20">
+            <button class="btn btn-secondary" onclick="showScreen('admin-screen')">
+                <i class="fas fa-cog"></i>
+                Панель администратора
+            </button>
+        </div>
+    </div>
+
+    <!-- Экран каталога -->
+    <div class="screen" id="catalog-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-grid"></i>
+                <span>Каталог</span>
+            </div>
+            <div class="profile-icon" onclick="showScreen('profile-screen')">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" placeholder="Поиск в каталоге..." id="catalog-search">
+        </div>
+
+        <div class="categories">
+            <div class="category-card" onclick="showCategory('cameras')">
+                <div class="category-icon">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <div class="category-name">Камеры</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('sound')">
+                <div class="category-icon">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <div class="category-name">Звук</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('commutation')">
+                <div class="category-icon">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div class="category-name">Коммутация</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('light')">
+                <div class="category-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <div class="category-name">Свет</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('accessories')">
+                <div class="category-icon">
+                    <i class="fas fa-headphones"></i>
+                </div>
+                <div class="category-name">Аксессуары</div>
+            </div>
+
+            <div class="category-card" onclick="showCategory('other')">
+                <div class="category-icon">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div class="category-name">Другое</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран списка техники -->
+    <div class="screen" id="equipment-list-screen">
+        <div class="header">
+            <div class="logo" id="category-title">
+                <i class="fas fa-camera"></i>
+                <span>Камеры</span>
+            </div>
+            <div class="profile-icon" onclick="showScreen('profile-screen')">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+
+        <div class="equipment-list" id="equipment-container">
+            <!-- Техника будет добавляться через JavaScript -->
+        </div>
+    </div>
+
+    <!-- Экран карточки техники -->
+    <div class="screen" id="equipment-detail-screen">
+        <div class="header">
+            <div class="logo" id="detail-category-title">
+                <i class="fas fa-camera"></i>
+                <span>Камера</span>
+            </div>
+            <div class="profile-icon" onclick="showScreen('profile-screen')">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+
+        <div class="equipment-gallery">
+            <img src="" alt="" class="gallery-image" id="detail-image">
+            <div class="gallery-dots">
+                <div class="dot active"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </div>
+
+        <h2 class="equipment-title" id="detail-title">Название оборудования</h2>
+
+        <div class="availability-large">
+            <div class="status-dot-large in-studio" id="detail-status-dot"></div>
+            <span id="detail-availability">В студии</span>
+        </div>
+
+        <div id="user-info-container" class="hidden">
+            <h3 class="section-title">У текущего пользователя</h3>
+            <div class="availability-large">
+                <i class="fas fa-user"></i>
+                <span id="current-user-name">Имя пользователя</span>
+            </div>
+        </div>
+
+        <h3 class="section-title">Описание</h3>
+        <p class="equipment-details" id="detail-description">
+            Описание оборудования будет здесь...
+        </p>
+
+        <div class="action-buttons">
+            <button class="btn take-btn" id="take-btn">
+                <i class="fas fa-sign-out-alt"></i>
+                Взять на выезд
+            </button>
+
+            <button class="btn return-btn" id="return-btn">
+                <i class="fas fa-sign-in-alt"></i>
+                Вернуть в студию
+            </button>
+        </div>
+
+        <div class="admin-only mt-20">
+            <button class="btn btn-error" id="delete-btn">
+                <i class="fas fa-trash"></i>
+                Удалить оборудование
+            </button>
+        </div>
+    </div>
+
+    <!-- Экран входа -->
+    <div class="screen" id="login-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-video"></i>
+                <span>Вход</span>
+            </div>
+        </div>
+
+        <h1>Войдите в аккаунт</h1>
+
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" placeholder="Ваш email" id="login-email">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Пароль</label>
+                <input type="password" class="form-input" placeholder="Ваш пароль" id="login-password">
+            </div>
+
+            <button class="btn" onclick="login()">
+                <i class="fas fa-sign-in-alt"></i>
+                Войти
+            </button>
+
+            <div class="form-footer">
+                Нет аккаунта? <a href="#" class="form-link" onclick="showScreen('register-screen')">Зарегистрируйтесь</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран регистрации -->
+    <div class="screen" id="register-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-video"></i>
+                <span>Регистрация</span>
+            </div>
+        </div>
+
+        <h1>Создайте аккаунт</h1>
+
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label">Имя</label>
+                <input type="text" class="form-input" placeholder="Ваше имя" id="register-name">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-input" placeholder="Ваш email" id="register-email">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Пароль</label>
+                <input type="password" class="form-input" placeholder="Придумайте пароль" id="register-password">
+            </div>
+
+            <div class="admin-only">
+                <div class="form-group">
+                    <label class="form-label">Код администратора</label>
+                    <input type="password" class="form-input" placeholder="Введите код администратора" id="admin-code">
+                </div>
+            </div>
+
+            <button class="btn" onclick="register()">
+                <i class="fas fa-user-plus"></i>
+                Зарегистрироваться
+            </button>
+
+            <div class="form-footer">
+                Уже есть аккаунт? <a href="#" class="form-link" onclick="showScreen('login-screen')">Войдите</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран профиля -->
+    <div class="screen" id="profile-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </div>
+        </div>
+
+        <div id="profile-content">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-info">
+                    <h2 id="profile-name">Гость</h2>
+                    <p id="profile-email">Войдите в аккаунт</p>
+                    <p id="profile-role"></p>
+                </div>
+            </div>
+
+            <div id="profile-guest">
+                <button class="btn mb-20" onclick="showScreen('login-screen')">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Войти
+                </button>
+
+                <button class="btn btn-secondary" onclick="showScreen('register-screen')">
+                    <i class="fas fa-user-plus"></i>
+                    Зарегистрироваться
+                </button>
+            </div>
+
+            <div id="profile-user" class="hidden">
+                <div class="profile-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="rentals-active">0</div>
+                        <div class="stat-label">На руках</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="rentals-total">0</div>
+                        <div class="stat-label">Всего взято</div>
+                    </div>
+                </div>
+
+                <h2>Текущее оборудование</h2>
+                <div class="rental-list" id="current-rentals">
+                    <div class="text-center">У вас нет оборудования на руках</div>
+                </div>
+
+                <h2>История использования</h2>
+                <div class="rental-list" id="history-rentals">
+                    <div class="text-center">История использования пуста</div>
+                </div>
+
+                <div class="mt-20">
+                    <button class="btn btn-secondary" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Выйти
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран администратора -->
+    <div class="screen" id="admin-screen">
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-cog"></i>
+                <span>Панель администратора</span>
+            </div>
+        </div>
+
+        <h1>Управление системой</h1>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-value" id="admin-total-equipment">0</div>
+                <div class="stat-label">Всего единиц</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="admin-in-studio">0</div>
+                <div class="stat-label">В студии</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="admin-on-departure">0</div>
+                <div class="stat-label">На выезде</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="admin-users-count">0</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+        </div>
+
+        <h2>Добавить оборудование</h2>
+        <div class="form-container add-equipment-form">
+            <div class="form-group">
+                <label class="form-label">Название</label>
+                <input type="text" class="form-input" placeholder="Название оборудования" id="equipment-name">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Категория</label>
+                <select class="form-input" id="equipment-category">
+                    <option value="cameras">Камеры</option>
+                    <option value="sound">Звуковое оборудование</option>
+                    <option value="commutation">Коммутация</option>
+                    <option value="light">Свет</option>
+                    <option value="accessories">Аксессуары</option>
+                    <option value="other">Другое</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Описание</label>
+                <textarea class="form-input" placeholder="Описание оборудования" id="equipment-description" rows="3"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Ссылка на изображение</label>
+                <input type="text" class="form-input" placeholder="URL изображения" id="equipment-image">
+            </div>
+
+            <button class="btn btn-success" onclick="addEquipment()">
+                <i class="fas fa-plus"></i>
+                Добавить оборудование
+            </button>
+        </div>
+
+        <h2>Все пользователи</h2>
+        <div class="user-list" id="users-list">
+            <!-- Пользователи будут добавляться через JavaScript -->
+        </div>
+    </div>
+
+    <!-- Нижняя навигация -->
+    <div class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="showScreen('home-screen'); return false;">
+            <i class="fas fa-home nav-icon"></i>
+            <span>Главная</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showScreen('catalog-screen'); return false;">
+            <i class="fas fa-th-large nav-icon"></i>
+            <span>Каталог</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showScreen('profile-screen'); return false;">
+            <i class="fas fa-user nav-icon"></i>
+            <span>Профиль</span>
+        </a>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="notification" id="notification">
+        Сообщение
+    </div>
+
+
+    <script>
+        // Инициализация Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Получаем user_id из параметров URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const telegramUserId = urlParams.get('user_id');
+
+        // Ключи для localStorage
+        const DB_KEYS = {
+            USERS: 'studio_gear_users',
+            EQUIPMENT: 'studio_gear_equipment',
+            CURRENT_USER: 'studio_gear_current_user',
+            RENTALS: 'studio_gear_rentals'
+        };
+
+        const categoryNames = {
+            cameras: "Камеры",
+            sound: "Звуковое оборудование",
+            commutation: "Коммутация",
+            light: "Свет",
+            accessories: "Аксессуары",
+            other: "Другое"
+        };
+
+        let currentUser = null;
+        let currentEquipment = null;
+
+        // Функции для работы с API
+        async function apiRequest(action, data = {}) {
+            data.action = action;
+            data.user_id = telegramUserId;
+
+            try {
+                const response = await fetch('https://api.telegram.org/bot<YOUR_BOT_TOKEN>/api', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                showNotification('Ошибка соединения с сервером', 'error');
+                return { error: 'Connection error' };
+            }
+        }
+
+        // Получение данных пользователя
+        async function loadUserData() {
+            const userData = await apiRequest('get_user');
+            if (userData && !userData.error) {
+                currentUser = userData;
+                localStorage.setItem(DB_KEYS.CURRENT_USER, JSON.stringify(userData));
+                updateUIForUser();
+                return true;
+            }
+            return false;
+        }
+
+        // Получение оборудования
+        async function loadEquipment(category = null) {
+            const data = category ? { category } : {};
+            const equipment = await apiRequest('get_equipment', data);
+            return equipment.error ? [] : equipment;
+        }
+
+        // Получение деталей оборудования
+        async function loadEquipmentDetail(id) {
+            const equipment = await apiRequest('get_equipment_detail', { id });
+            return equipment.error ? null : equipment;
+        }
+
+        // Обновление статуса оборудования
+        async function updateEquipmentStatusApi(equipId, inStudio) {
+            const result = await apiRequest('update_equipment_status', {
+                equip_id: equipId,
+                in_studio: inStudio,
+                user_id: currentUser.id
+            });
+            return result.success;
+        }
+
+        // Получение истории аренды
+        async function loadUserRentals() {
+            const rentals = await apiRequest('get_user_rentals');
+            return rentals.error ? [] : rentals;
+        }
+
+        // Добавление оборудования
+        async function addEquipmentApi(equipmentData) {
+            const result = await apiRequest('add_equipment', {
+                equipment: equipmentData
+            });
+            return result;
+        }
+
+        // Обновленные функции для работы с данными
+        async function showCategory(category) {
+            const container = document.getElementById('equipment-container');
+            container.innerHTML = '<div class="text-center">Загрузка...</div>';
+
+            document.getElementById('category-title').innerHTML = `<i class="fas fa-${getCategoryIcon(category)}"></i><span>${categoryNames[category]}</span>`;
+
+            const equipment = await loadEquipment(category);
+
+            if (equipment.length > 0) {
+                container.innerHTML = '';
+                equipment.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'equipment-card';
+                    card.innerHTML = `
+                        <img src="${item.image_url}" alt="${item.name}" class="equipment-image">
+                        <div class="equipment-info">
+                            <div class="equipment-name">${item.name}</div>
+                            <div class="equipment-description">${item.description}</div>
+                            <div class="availability">
+                                <div class="status-dot ${item.in_studio ? 'in-studio' : 'on-departure'}"></div>
+                                ${item.in_studio ? 'В студии' : 'На выезде'}
+                            </div>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => showEquipmentDetail(item, category));
+                    container.appendChild(card);
+                });
+            } else {
+                container.innerHTML = '<div class="text-center">В этой категории пока нет оборудования</div>';
+            }
+
+            showScreen('equipment-list-screen');
+        }
+
+        async function showEquipmentDetail(item, category) {
+            currentEquipment = item;
+
+            document.getElementById('detail-image').src = item.image_url;
+            document.getElementById('detail-image').alt = item.name;
+            document.getElementById('detail-title').textContent = item.name;
+
+            const statusDot = document.getElementById('detail-status-dot');
+            const statusText = document.getElementById('detail-availability');
+
+            if (item.in_studio) {
+                statusDot.className = 'status-dot-large in-studio';
+                statusText.textContent = 'В студии';
+                document.getElementById('take-btn').classList.remove('hidden');
+                document.getElementById('return-btn').classList.add('hidden');
+                document.getElementById('user-info-container').classList.add('hidden');
+            } else {
+                statusDot.className = 'status-dot-large on-departure';
+                statusText.textContent = 'На выезде';
+                document.getElementById('take-btn').classList.add('hidden');
+                document.getElementById('return-btn').classList.remove('hidden');
+
+                if (currentUser && (currentUser.role === 'admin' || currentUser.id === item.current_user_id)) {
+                    // Для простоты, в реальном приложении нужно загружать данные пользователя
+                    document.getElementById('current-user-name').textContent = 'Пользователь #' + item.current_user_id;
+                    document.getElementById('user-info-container').classList.remove('hidden');
+                }
+            }
+
+            document.getElementById('detail-description').textContent = item.full_description;
+
+            document.getElementById('take-btn').onclick = () => updateEquipmentStatus(false, category);
+            document.getElementById('return-btn').onclick = () => updateEquipmentStatus(true, category);
+
+            if (currentUser && currentUser.role === 'admin') {
+                document.getElementById('delete-btn').classList.remove('hidden');
+                document.getElementById('delete-btn').onclick = () => deleteEquipment(item.id, category);
+            } else {
+                document.getElementById('delete-btn').classList.add('hidden');
+            }
+
+            showScreen('equipment-detail-screen');
+        }
+
+        async function updateEquipmentStatus(inStudio, category) {
+            if (currentEquipment && currentUser) {
+                const success = await updateEquipmentStatusApi(currentEquipment.id, inStudio);
+
+                if (success) {
+                    showNotification(`Оборудование ${currentEquipment.name} теперь ${inStudio ? 'в студии' : 'на выезде'}`, 'success');
+                    setTimeout(() => showCategory(category), 1500);
+                } else {
+                    showNotification('Ошибка обновления статуса', 'error');
+                }
+            } else {
+                showNotification('Для выполнения действия необходимо войти в систему', 'error');
+                showScreen('login-screen');
+            }
+        }
+
+        async function updateStats() {
+            const equipment = await loadEquipment();
+            let inStudio = 0;
+
+            equipment.forEach(item => {
+                if (item.in_studio) inStudio++;
+            });
+
+            document.getElementById('total-equipment').textContent = equipment.length;
+            document.getElementById('in-studio-count').textContent = inStudio;
+        }
+
+        async function updateProfileScreen() {
+            if (currentUser) {
+                document.getElementById('profile-name').textContent = currentUser.name;
+                document.getElementById('profile-email').textContent = currentUser.email;
+                document.getElementById('profile-role').textContent = currentUser.role === 'admin' ? 'Администратор' : 'Сотрудник';
+                document.getElementById('profile-guest').classList.add('hidden');
+                document.getElementById('profile-user').classList.remove('hidden');
+
+                const rentals = await loadUserRentals();
+                const activeRentals = rentals.filter(r => r.action === 'take').length -
+                                     rentals.filter(r => r.action === 'return').length;
+
+                document.getElementById('rentals-active').textContent = activeRentals > 0 ? activeRentals : 0;
+                document.getElementById('rentals-total').textContent = rentals.filter(r => r.action === 'take').length;
+
+                // Обновляем текущее оборудование
+                const currentContainer = document.getElementById('current-rentals');
+                currentContainer.innerHTML = '';
+
+                if (activeRentals > 0) {
+                    const equipment = await loadEquipment();
+                    const userEquipment = equipment.filter(item => item.current_user_id === currentUser.id);
+
+                    if (userEquipment.length > 0) {
+                        userEquipment.forEach(item => {
+                            const rentalEl = document.createElement('div');
+                            rentalEl.className = 'rental-card';
+                            rentalEl.innerHTML = `
+                                <img src="${item.image_url}" alt="${item.name}" class="rental-image">
+                                <div class="rental-info">
+                                    <div class="rental-name">${item.name}</div>
+                                    <div class="rental-date">Взято: ${new Date().toLocaleDateString()}</div>
+                                    <span class="rental-status status-active">На руках</span>
+                                </div>
+                            `;
+                            currentContainer.appendChild(rentalEl);
+                        });
+                    } else {
+                        currentContainer.innerHTML = '<div class="text-center">У вас нет оборудования на руках</div>';
+                    }
+                } else {
+                    currentContainer.innerHTML = '<div class="text-center">У вас нет оборудования на руках</div>';
+                }
+
+                // Обновляем историю
+                const historyContainer = document.getElementById('history-rentals');
+                historyContainer.innerHTML = '';
+
+                if (rentals.length > 0) {
+                    const recentRentals = rentals.slice(-5).reverse();
+
+                    recentRentals.forEach(rental => {
+                        const rentalEl = document.createElement('div');
+                        rentalEl.className = 'rental-card';
+                        rentalEl.innerHTML = `
+                            <img src="${rental.image_url}" alt="${rental.name}" class="rental-image">
+                            <div class="rental-info">
+                                <div class="rental-name">${rental.name}</div>
+                                <div class="rental-date">${new Date(rental.date).toLocaleString()}</div>
+                                <span class="rental-status ${rental.action === 'take' ? 'status-active' : 'status-completed'}">${rental.action === 'take' ? 'Взято' : 'Возвращено'}</span>
+                            </div>
+                        `;
+                        historyContainer.appendChild(rentalEl);
+                    });
+                } else {
+                    historyContainer.innerHTML = '<div class="text-center">История использования пуста</div>';
+                }
+            } else {
+                document.getElementById('profile-guest').classList.remove('hidden');
+                document.getElementById('profile-user').classList.add('hidden');
+            }
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Пытаемся загрузить данные пользователя
+            if (telegramUserId) {
+                const userLoaded = await loadUserData();
+                if (!userLoaded) {
+                    // Если пользователь не найден, предлагаем зарегистрироваться
+                    showScreen('register-screen');
+                }
+            }
+
+            // Обновляем статистику
+            await updateStats();
+
+            // Остальной код инициализации...
+        });
+    </script>
+</body>
+</html>
